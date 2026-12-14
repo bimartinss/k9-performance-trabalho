@@ -1,77 +1,156 @@
-# k9-performance-trabalho
-Trabalho da Materia de performance
-Usei a API de eCommerce indicada pelo professor:
-https://github.com/tiagotaq/ecommerce_performance_lab_api
+# Testes de Performance com k6 — E-commerce
 
-A ideia dos testes é simular algumas ações simples de quem está usando a loja: abrir a lista de produtos, consultar um produto, fazer uma busca e olhar o carrinho.
+Trabalho da disciplina de Performance. O projeto utiliza a API de e-commerce disponibilizada pelo professor: https://github.com/tiagotaq/ecommerce_performance_lab_api
 
-Antes de rodar
-Você vai precisar ter o Node.js, o npm e o K6 instalados.
-Primeiro, baixe e inicie a API em um terminal:
+Os cenários simulam ações comuns de uma pessoa navegando pela loja: consultar a saúde da API, fazer login, listar produtos, consultar um produto, pesquisar e acessar o carrinho.
+
+## Requisitos
+
+- Node.js e npm (para executar a API).
+- k6 instalado.
+- A API de e-commerce em execução localmente.
+
+## 1. Iniciar a API
+
+Em um terminal separado:
+
+```bash
 git clone https://github.com/tiagotaq/ecommerce_performance_lab_api.git
 cd ecommerce_performance_lab_api
 npm install
 npm start
-Ela fica disponível em http://localhost:3000.
-Em outro terminal, baixe este projeto e entre na pasta dele:
-git clone <URL_DO_SEU_REPOSITORIO>
-cd k6-ecommerce-challenge
-A API já vem com um usuário para os testes:
-- E-mail: admin@ecommerce.local
-- Senha: 123456
-Esses dados e o endereço da API podem ser alterados. O arquivo .env.example mostra as variáveis usadas no projeto. O K6 não lê o arquivo .env sozinho, então é preciso exportar as variáveis no terminal ou passar os valores com -e.
-Exemplo no macOS/Linux:
+```
+
+A API deve ficar disponível em `http://localhost:3000`. Mantenha esse terminal aberto durante os testes. O endpoint `/status` pode ser usado para verificar se a API está respondendo.
+
+## 2. Preparar este projeto
+
+Em outro terminal:
+
+```bash
+git clone https://github.com/bimartinss/k9-performance-trabalho.git
+cd k9-performance-trabalho
+```
+
+A API disponibiliza uma conta de demonstração usada pelos testes:
+
+- E-mail: `admin@ecommerce.local`
+- Senha: `123456`
+
+Os valores padrão, incluindo a URL da API e as configurações de carga, ficam em `test/k6/config/env.js`. O arquivo `.env.example` documenta as variáveis. O k6 não carrega automaticamente um arquivo `.env`; para sobrescrever os padrões, exporte variáveis no terminal ou utilize `-e`.
+
+macOS/Linux:
+
+```bash
 export BASE_URL=http://localhost:3000
 export AUTH_EMAIL=admin@ecommerce.local
 export AUTH_PASSWORD=123456
-No PowerShell:
+```
+
+PowerShell:
+
+```powershell
 $env:BASE_URL="http://localhost:3000"
 $env:AUTH_EMAIL="admin@ecommerce.local"
 $env:AUTH_PASSWORD="123456"
-Como executar
-Eu deixei três arquivos principais para rodar os testes. Melhor começar pelo smoke test, que faz poucas requisições e ajuda a conferir se a API está respondendo.
+```
+
+## 3. Executar os testes
+
+Comece pelo Smoke Test:
+
+```bash
 k6 run test/k6/smoke.js
-Depois, para executar o teste com quantidade de usuários virtuais:
+```
+
+Modelo fechado (carga controlada pelo número de usuários virtuais):
+
+```bash
 k6 run test/k6/closed-model.js
-E para executar o teste controlando a quantidade de iterações por segundo:
+```
+
+Modelo aberto (taxa de início de iterações controlada por intervalo):
+
+```bash
 k6 run test/k6/open-model.js
-Os valores de carga são baixos para começar. Se quiser mudar, pode passar variáveis pela linha de comando. Por exemplo:
+```
+
+Exemplos de sobrescrita de parâmetros:
+
+```bash
 k6 run -e VUS_TARGET=3 -e STAGE_HOLD=30s test/k6/closed-model.js
 k6 run -e ARRIVAL_RATE=1 -e OPEN_DURATION=30s test/k6/open-model.js
-O que foi usado no trabalho
-Coloquei abaixo onde cada item pedido no desafio aparece no código.
-- Ramp-up e ramp-down: estão em test/k6/config/options.js, na função closedModelOptions(). O teste começa com poucos usuários, aumenta até o valor configurado, mantém essa quantidade por um tempo e depois diminui até zero.
-- Think time: está em test/k6/lib/think-time.js. A função thinkTime() usa sleep() para fazer uma pausa entre as ações da jornada, como aconteceria com uma pessoa navegando na loja.
-- Checks: usei check() para conferir respostas HTTP, por exemplo no smoke.js, no arquivo lib/http.js e nas funções da jornada em scenarios/shopper.js.
-- Thresholds: também ficam em config/options.js e no smoke.js. Coloquei como referência a média de resposta abaixo de 400 ms, taxa de falha abaixo de 1% e checks acima de 99%. No modelo aberto também verifico se não houve iterações descartadas.
-- Dados únicos para cadastro: a função registerUniqueUser() em lib/auth.js monta um e-mail diferente usando data/hora, VU, iteração e um valor aleatório. Assim o cadastro não tenta usar sempre o mesmo e-mail.
-- Reaproveitamento de resposta: a função login() em lib/auth.js faz o login e pega o token que a API retorna. O setup() dos testes chama essa função antes de começar e entrega o token para as iterações, que usam o token no cabeçalho Authorization.
-- Variáveis de ambiente: estão configuradas em config/env.js e no arquivo .env.example. Elas permitem mudar endereço da API, usuário, senha e quantidade de carga sem editar os scripts.
-- Massa de dados externa: os arquivos data/products.json e data/search-terms.csv têm os dados usados nas consultas. O arquivo lib/data.js carrega os dois usando SharedArray, e a jornada escolhe os dados para fazer as requisições.
-- Função setup: está nos arquivos smoke.js, closed-model.js e open-model.js. Ela faz o login antes de começar o teste e disponibiliza o token para as outras funções.
-- Métricas customizadas: estão em lib/metrics.js. Criei um contador de erros (business_errors), uma taxa de requisições bem-sucedidas (business_request_success) e uma métrica de duração (endpoint_duration_ms).
-- Modelo fechado: está em closed-model.js. Ele usa stages para controlar a quantidade de VUs durante o teste.
-- Modelo aberto: está em open-model.js. Ele usa constant-arrival-rate, que controla quantas iterações começam por intervalo de tempo.
-- Modularização: separei configuração, autenticação, chamadas HTTP, dados, métricas, think time e jornada em arquivos diferentes dentro de test/k6.
-Dashboard HTML
-Para gerar o dashboard, é necessário usar o xk6-dashboard, que é uma extensão do K6. As instruções de instalação estão aqui:
-https://github.com/grafana/xk6-dashboard
-Depois de instalar a versão do K6 com essa extensão, rode, por exemplo:
+```
+
+## 4. Como os requisitos do desafio aparecem no código
+
+- **Ramp-up, permanência e ramp-down:** `test/k6/config/options.js`, na função `closedModelOptions()`, define as etapas de aumento, manutenção e redução dos usuários virtuais.
+- **Think time:** `test/k6/lib/think-time.js` utiliza `sleep()` para inserir pausas entre ações da jornada.
+- **Checks:** verificações de respostas HTTP são feitas no Smoke Test e nas funções auxiliares/jornada.
+- **Thresholds:** as opções dos testes estabelecem critérios para checks, duração média das requisições e falhas HTTP; o modelo aberto também verifica iterações descartadas.
+- **Dados únicos de cadastro:** `registerUniqueUser()`, em `test/k6/lib/auth.js`, gera identificadores de usuário distintos para evitar reutilização do mesmo e-mail.
+- **Reaproveitamento do token:** `login()` autentica e obtém o token. A função `setup()` disponibiliza o token para as iterações, que o enviam no cabeçalho de autorização.
+- **Variáveis de ambiente:** `test/k6/config/env.js` e `.env.example` documentam endereço, credenciais e parâmetros de carga.
+- **Massa de dados externa:** `test/k6/data/products.json` e `test/k6/data/search-terms.csv` fornecem dados carregados por `SharedArray` em `test/k6/lib/data.js`.
+- **Setup:** os scripts de teste usam `setup()` para preparar os dados de autenticação antes das iterações.
+- **Métricas customizadas:** `test/k6/lib/metrics.js` define métricas de erros de negócio, sucesso de requisições de negócio e duração de endpoints.
+- **Modelo fechado:** `test/k6/closed-model.js` utiliza estágios de VUs.
+- **Modelo aberto:** `test/k6/open-model.js` utiliza `constant-arrival-rate` para controlar o início de iterações por unidade de tempo.
+- **Modularização:** configuração, autenticação, HTTP, dados, métricas, think time e jornada estão separados em módulos dentro de `test/k6/`.
+
+## 5. Dashboards e evidências
+
+Os dashboards HTML foram gerados com o dashboard web integrado à instalação do k6 utilizada no ambiente:
+
+```bash
 K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=results/closed-model.html k6 run test/k6/closed-model.js
-Para o modelo aberto:
 K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=results/open-model.html k6 run test/k6/open-model.js
-O HTML é criado depois que o teste termina. A pasta results está no projeto, mas os relatórios só vão aparecer depois de executar os testes. Não coloquei um dashboard de exemplo porque ele não seria resultado de uma execução real.
-Sobre os resultados e o bônus
-O enunciado considera como referência média de resposta de até 400 ms e taxa de erros de até 1%. Os thresholds do projeto usam esses valores.
-Ainda é preciso executar os testes com a API funcionando para saber quais endpoints passam ou não nesses limites. Para tentar o bônus, vou olhar as métricas por endpoint no dashboard e registrar pelo menos dois casos que realmente apresentem demora acima de 400 ms ou erros acima de 1%.
-Na pasta evidence deixei um arquivo explicando o que deve ser guardado. Depois da execução, podem ser colocados lá prints do dashboard e um relatório com o método e a rota testada, os valores encontrados e o cenário usado. Não preenchi resultados antes de executar, para não colocar números que não foram medidos.
-Arquivos do projeto
-k6-ecommerce-challenge/
-├── README.md
+```
+
+Os arquivos de evidência gerados e mantidos em `results/` são:
+
+- `results/smoke-summary.json` — resumo JSON da execução do Smoke Test.
+- `results/closed-model.html` — dashboard HTML do modelo fechado.
+- `results/open-model.html` — dashboard HTML do modelo aberto.
+
+Para gerar novamente um resumo JSON do Smoke Test:
+
+```bash
+k6 run --summary-export=results/smoke-summary.json test/k6/smoke.js
+```
+
+## 6. Resultados observados
+
+Resultados das execuções realizadas localmente, com a API em execução em `http://localhost:3000`:
+
+| Cenário | Checks | Requisições HTTP | Duração média HTTP | Falhas HTTP | Iterações descartadas |
+|---|---:|---:|---:|---:|---:|
+| Smoke Test (execução mais recente) | 4/4 (100%) | 3 | 18,34 ms | 0% | Não aplicável |
+| Closed Model | 216/216 (100%) | 170 | 28,33 ms | 0% | Não reportado |
+| Open Model (configuração ajustada) | 601/601 (100%) | 481 | 28,21 ms | 0% | 0 |
+
+### Observações sobre o modelo aberto
+
+Na primeira execução do modelo aberto, a alocação de VUs foi insuficiente: foram observadas 83 iterações descartadas. Após aumentar os valores padrão para `PRE_VUS=20` e `MAX_VUS=25`, a execução seguinte terminou com zero iterações descartadas e todos os thresholds aprovados.
+
+### Critérios de referência e bônus
+
+Os thresholds configurados usam como referência duração média inferior a 400 ms, taxa de falhas HTTP inferior a 1% e checks acima de 99%. Nas execuções listadas, os resultados agregados ficaram dentro desses limites.
+
+**O bônus por endpoints com média acima de 400 ms ou taxa de erro acima de 1% ainda não está comprovado por estas evidências.** Os números apresentados são agregados; não atribuem tempos ou taxas de erro a duas rotas específicas. Para reivindicar o bônus, é necessário coletar e apresentar métricas identificadas por endpoint, em uma execução que realmente satisfaça o critério.
+
+## 7. Estrutura do projeto
+
+```text
+k9-performance-trabalho/
 ├── .env.example
 ├── Makefile
+├── README.md
 ├── evidence/
 ├── results/
+│   ├── closed-model.html
+│   ├── open-model.html
+│   └── smoke-summary.json
 └── test/
     └── k6/
         ├── closed-model.js
@@ -81,4 +160,6 @@ k6-ecommerce-challenge/
         ├── data/
         ├── lib/
         └── scenarios/
-Os arquivos dentro de config, data, lib e scenarios estão separados para não deixar todo o código dos testes em um único arquivo.
+```
+
+Os diretórios `config`, `data`, `lib` e `scenarios` mantêm as responsabilidades separadas e evitam concentrar toda a lógica em um único script.
