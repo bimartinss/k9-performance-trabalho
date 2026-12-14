@@ -1,4 +1,4 @@
-# Testes de Performance com k6 — E-commerce
+# Testes de Performance - k6
 
 Trabalho da disciplina de Performance. O projeto utiliza a API de e-commerce disponibilizada pelo professor: https://github.com/tiagotaq/ecommerce_performance_lab_api
 
@@ -139,27 +139,5 @@ Os thresholds configurados usam como referência duração média inferior a 400
 
 **O bônus por endpoints com média acima de 400 ms ou taxa de erro acima de 1% ainda não está comprovado por estas evidências.** Os números apresentados são agregados; não atribuem tempos ou taxas de erro a duas rotas específicas. Para reivindicar o bônus, é necessário coletar e apresentar métricas identificadas por endpoint, em uma execução que realmente satisfaça o critério.
 
-## 7. Estrutura do projeto
-
-```text
-k9-performance-trabalho/
-├── .env.example
-├── Makefile
-├── README.md
-├── evidence/
-├── results/
-│   ├── closed-model.html
-│   ├── open-model.html
-│   └── smoke-summary.json
-└── test/
-    └── k6/
-        ├── closed-model.js
-        ├── open-model.js
-        ├── smoke.js
-        ├── config/
-        ├── data/
-        ├── lib/
-        └── scenarios/
-```
 
 Os diretórios `config`, `data`, `lib` e `scenarios` mantêm as responsabilidades separadas e evitam concentrar toda a lógica em um único script.
