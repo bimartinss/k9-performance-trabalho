@@ -102,4 +102,35 @@ Para gerar novamente o resumo do Smoke Test:
 k6 run --summary-export=results/smoke-summary.json test/k6/smoke.js
 ```
 
-Os resultados agregados ficaram abaixo da referência de 400 ms para duração média e abaixo de 1% para falhas HTTP. Mesmo assim, ainda não tenho evidências de dois endpoints específicos que ultrapassem esses limites. Para comprovar o bônus, seria necessário analisar e registrar as métricas individualmente por rota; por isso, não estou considerando esse critério como atingido nesta entrega.
+Os resultados agregados dos testes principais ficaram abaixo da referência de 400 ms para duração média e abaixo de 1% para falhas HTTP.
+
+### Análise adicional para o bônus
+
+Para investigar o comportamento dos endpoints sob uma carga maior, executei uma análise adicional do Open Model com taxa configurada de 15 iterações por segundo, duração de 2 minutos, 100 VUs pré-alocados e máximo de 150 VUs.
+
+Nessa execução, os resultados gerais foram:
+
+- 6.977 requisições HTTP;
+- 8.721 checks, com 100% de sucesso;
+- nenhuma falha HTTP;
+- duração média geral de 297,2 ms;
+- 57 iterações descartadas (*dropped iterations*);
+- máximo de 150 VUs.
+
+A análise das métricas por endpoint identificou duas rotas com tempo médio acima da referência de 400 ms:
+
+| Endpoint | Requisições | Tempo médio | Erros HTTP |
+|---|---:|---:|---:|
+| `products_list` | 1.744 | 411,76 ms | 0 |
+| `product_search` | 1.744 | 774,67 ms | 0 |
+
+As requisições analisadas foram:
+
+- `GET /products?page=1&limit=20` — listagem de produtos;
+- `GET /search/products?q={search_term}` — busca de produtos.
+
+A taxa configurada de 15 iterações por segundo não foi totalmente atendida, pois 57 iterações foram descartadas. Por isso, considero esses valores como evidência do comportamento observado nas requisições concluídas, e não como uma execução que sustentou integralmente a carga planejada.
+
+O documento com a análise e as evidências está em `evidence/bonus-results.md`. A pasta também contém os prints do resultado geral, da análise por endpoint e dos trechos de código das duas requisições.
+
+
