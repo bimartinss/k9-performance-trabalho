@@ -1,0 +1,6 @@
+.env
+*.log
+results/*.json
+results/*.csv
+results/*.html
+!results/.gitkeep

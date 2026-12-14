@@ -1,0 +1,6 @@
+term,category,minPrice,maxPrice
+notebook,Electronics,100,5000
+phone,Electronics,50,3000
+camera,Electronics,25,2000
+book,Books,5,250
+chair,Home,20,1000
