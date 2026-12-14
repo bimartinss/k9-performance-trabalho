@@ -1,4 +1,4 @@
-import { fail } from 'k6';
+
 
 const defaults = {
   BASE_URL: 'http://localhost:3000',
@@ -13,8 +13,8 @@ const defaults = {
   STAGE_RAMP_DOWN: '20s',
   ARRIVAL_RATE: '2',
   TIME_UNIT: '1s',
-  PRE_VUS: '2',
-  MAX_VUS: '5',
+  PRE_VUS: '20',
+  MAX_VUS: '25',
   OPEN_DURATION: '60s',
   REQUEST_TIMEOUT: '30s',
 };
@@ -25,7 +25,7 @@ export function env(name) {
 
 export function numberEnv(name) {
   const value = Number(env(name));
-  if (!Number.isFinite(value)) fail(`Invalid numeric environment variable: ${name}`);
+  if (!Number.isFinite(value)) throw new Error(`Invalid numeric environment variable: ${name}`);
   return value;
 }
 
